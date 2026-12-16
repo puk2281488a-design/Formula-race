@@ -1,0 +1,115 @@
+<!-- ... existing code ... -->
+        // Barrier / Wall sliding resolution along track normal & tangent (prevents getting stuck in walls/corners)
+        const wallMargin = 9;
+        const maxBoundary = Math.max(halfRoad + (circuit.id === 'valencia' ? 14 : 54) - wallMargin, halfRoad + 12);
+        const absLat = Math.abs(closest.lateral);
+
+        if (absLat > maxBoundary) {
+          const sign = Math.sign(closest.lateral) || 1;
+          const wallNormalX = closest.sample.nx * sign;
+          const wallNormalY = closest.sample.ny * sign;
+          const wallTangentX = closest.sample.tx * sign;
+          const wallTangentY = closest.sample.ty * sign;
+
+          // Project car position back inside the barrier corridor with a safe buffer
+          car.x = closest.sample.x + closest.sample.nx * sign * maxBoundary;
+          car.y = closest.sample.y + closest.sample.ny * sign * maxBoundary;
+
+          // Decompose velocity into outward normal (perpendicular to barrier) and tangential (along barrier)
+          const vn = car.vx * wallNormalX + car.vy * wallNormalY;
+          const vt = car.vx * wallTangentX + car.vy * wallTangentY;
+
+          // Cancel outward motion into the wall while preserving sliding momentum along the barrier
+          const dampedVn = vn > 0 ? -vn * 0.12 : vn * 0.5;
+          const slidingVt = vt * Math.pow(0.86, dt * 12);
+
+          car.vx = wallNormalX * dampedVn + wallTangentX * slidingVt;
+          car.vy = wallNormalY * dampedVn + wallTangentY * slidingVt;
+
+          // Ensure a minimum slide/steer speed so a grazing or nose-in touch never dead-stops the car
+          const slideSpeed = Math.hypot(car.vx, car.vy);
+          if (slideSpeed < 95 && (throttle > 0 || car.speed > 25)) {
+            const trackHeading = Math.atan2(closest.sample.ty, closest.sample.tx);
+            const nudgeSpeed = Math.max(slideSpeed, 115);
+            car.vx = Math.cos(trackHeading) * nudgeSpeed;
+            car.vy = Math.sin(trackHeading) * nudgeSpeed;
+          }
+
+          // Gently align car heading toward the track tangent so steering back onto the line feels natural
+          const trackHeading = Math.atan2(closest.sample.ty, closest.sample.tx);
+          let headingDiff = trackHeading - car.angle;
+          while (headingDiff > Math.PI) headingDiff -= Math.PI * 2;
+          while (headingDiff < -Math.PI) headingDiff += Math.PI * 2;
+          car.angle += headingDiff * Math.min(1, dt * 4.5);
+
+          car.speed = Math.hypot(car.vx, car.vy);
+        }
+
+        // Lap & Sector Timing Progression
+<!-- ... existing code ... -->
+      // Car-to-Car Soft Push-Apart Separation (prevents pinning or trapping cars)
+      for (let i = 0; i < state.cars.length; i++) {
+        for (let j = i + 1; j < state.cars.length; j++) {
+          const a = state.cars[i];
+          const b = state.cars[j];
+          let dx = b.x - a.x;
+          let dy = b.y - a.y;
+          let dist = Math.hypot(dx, dy);
+          const minDist = 27;
+          if (dist < minDist) {
+            let nx = 1;
+            let ny = 0;
+            if (dist > 0.0001) {
+              nx = dx / dist;
+              ny = dy / dist;
+            } else {
+              const fallbackAngle = (i + j) * 0.7;
+              nx = Math.cos(fallbackAngle);
+              ny = Math.sin(fallbackAngle);
+              dist = 0.001;
+            }
+
+            // Soft push-apart displacement (stronger release when player is involved)
+            const overlap = minDist - dist;
+            const aShare = a.isPlayer && !b.isPlayer ? 0.35 : (!a.isPlayer && b.isPlayer ? 0.65 : 0.5);
+            const bShare = 1 - aShare;
+
+            a.x -= nx * overlap * aShare;
+            a.y -= ny * overlap * aShare;
+            b.x += nx * overlap * bShare;
+            b.y += ny * overlap * bShare;
+
+            // Keep separated cars inside track boundary so push-apart never shoves a car into a wall
+            const cA = getClosestTrackSample(a.x, a.y, samples);
+            const cB = getClosestTrackSample(b.x, b.y, samples);
+            const safeLim = Math.max(halfRoad + (circuit.id === 'valencia' ? 14 : 54) - 9, halfRoad + 12);
+            if (Math.abs(cA.lateral) > safeLim) {
+              const sA = Math.sign(cA.lateral) || 1;
+              a.x = cA.sample.x + cA.sample.nx * sA * safeLim;
+              a.y = cA.sample.y + cA.sample.ny * sA * safeLim;
+            }
+            if (Math.abs(cB.lateral) > safeLim) {
+              const sB = Math.sign(cB.lateral) || 1;
+              b.x = cB.sample.x + cB.sample.nx * sB * safeLim;
+              b.y = cB.sample.y + cB.sample.ny * sB * safeLim;
+            }
+
+            // Soft tangential & normal velocity exchange without killing forward momentum
+            const relVx = b.vx - a.vx;
+            const relVy = b.vy - a.vy;
+            const sepVel = relVx * nx + relVy * ny;
+            if (sepVel < 0) {
+              const impulse = sepVel * 0.32;
+              a.vx += nx * impulse * aShare * 1.4;
+              a.vy += ny * impulse * aShare * 1.4;
+              b.vx -= nx * impulse * bShare * 1.4;
+              b.vy -= ny * impulse * bShare * 1.4;
+              a.speed = Math.hypot(a.vx, a.vy);
+              b.speed = Math.hypot(b.vx, b.vy);
+            }
+          }
+        }
+      }
+
+      // Smooth Camera Follow Player
+<!-- ... existing code ... -->
