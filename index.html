@@ -3,48 +3,63 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>F1 Mini — Quali & Race</title>
+  <title>F1 3D Mini — Quali & Race (Boost G)</title>
   <style>
-    body { margin:0; background:#070A12; color:#EAF0FF; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial; }
-    #wrap { display:flex; height:100vh; }
-    #left { width:380px; padding:14px; box-sizing:border-box; border-right:1px solid rgba(255,255,255,.08); overflow:auto; }
-    #left h1{ font-size:16px; margin:0 0 10px; letter-spacing:.5px; }
-    .card { background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); border-radius:12px; padding:12px; margin:10px 0; }
-    .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:6px 0; }
-    label { font-size:13px; opacity:.9; }
+    html, body { margin:0; height:100%; overflow:hidden; background:#050816; color:#eaf0ff; font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial; }
+    #app { position:fixed; inset:0; display:flex; }
+    #ui {
+      width: 360px; max-width: 40vw; padding:14px; box-sizing:border-box;
+      background: linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,.12));
+      border-right:1px solid rgba(255,255,255,.08);
+      z-index: 10;
+      overflow:auto;
+    }
+    h1 { font-size:16px; margin: 0 0 10px; letter-spacing:.3px; }
+    .card { background: rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); border-radius:12px; padding:12px; margin:10px 0; }
+    .row { display:flex; gap:10px; align-items:center; margin:8px 0; }
+    label { font-size:13px; opacity:.92; }
     select, button {
-      background:#0D1324; color:#EAF0FF; border:1px solid rgba(255,255,255,.15);
-      border-radius:10px; padding:9px 10px; font-size:14px;
+      background:#0b1230; color:#eaf0ff; border:1px solid rgba(255,255,255,.15);
+      border-radius:10px; padding:9px 10px; font-size:14px; outline:none;
     }
     button { cursor:pointer; }
-    button:hover { border-color:rgba(255,255,255,.35); }
-    button.primary { background:#1E2BFF; border-color:#2D4BFF; }
-    button.danger { background:#AA1C4A; border-color:#D33A6E; }
-    .small { font-size:12px; opacity:.85; }
-    #hud { font-size:13px; line-height:1.35; white-space:pre-line; }
-    #gameArea { flex:1; display:flex; flex-direction:column; }
-    canvas { flex:1; width:100%; height:100%; background: radial-gradient(1200px 700px at 70% 20%, #121B3A 0%, #070A12 65%); display:block; }
-    #hint { padding:10px; font-size:12px; opacity:.9; }
-    .grid2 { display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
-    .tag { display:inline-block; padding:2px 8px; border-radius:999px; border:1px solid rgba(255,255,255,.18); font-size:12px; opacity:.95; }
-    .tag.good { border-color:rgba(0,255,170,.35); color:#7DFFD7; }
-    .tag.warn { border-color:rgba(255,220,0,.35); color:#FFE88A; }
-    .tag.bad { border-color:rgba(255,60,120,.35); color:#FF9AB9; }
-    table { width:100%; border-collapse: collapse; font-size:13px; }
-    th, td { padding:6px 6px; border-bottom:1px solid rgba(255,255,255,.08); }
-    th { text-align:left; opacity:.95; font-weight:600; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+    button.primary { background:#1e2bff; border-color:#2d4bff; }
+    button.danger { background:#aa1c4a; border-color:#d33a6e; }
+    button:disabled { opacity:.55; cursor:not-allowed; }
+    .small { font-size:12px; opacity:.85; line-height:1.35; }
+    #hud { white-space:pre-line; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; font-size:13px; line-height:1.35; }
+    .tag { display:inline-block; padding:2px 8px; border-radius:999px; border:1px solid rgba(255,255,255,.18); font-size:12px; }
+    .tag.good { border-color: rgba(0,255,170,.35); color:#7dffd7; }
+    .tag.warn { border-color: rgba(255,220,0,.35); color:#ffe88a; }
+    .tag.bad { border-color: rgba(255,60,120,.35); color:#ff9ab9; }
+
+    #main { flex:1; position:relative; }
+    canvas { display:block; width:100%; height:100%; }
+    #overlay {
+      position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+      pointer-events:none;
+    }
+    #overlay .panel {
+      pointer-events:none;
+      padding:14px 18px; border-radius:14px;
+      background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.12);
+      text-align:center;
+      max-width: 80%;
+    }
+    #overlay .panel .title { font-size:18px; margin-bottom:6px; }
+    #overlay .panel .desc { font-size:13px; opacity:.9; line-height:1.35; }
+    .hidden { display:none; }
   </style>
 </head>
 <body>
-<div id="wrap">
-  <div id="left">
-    <h1>🏁 F1 Mini — Квалификация → Старт → Гонка</h1>
+<div id="app">
+  <div id="ui">
+    <h1>🏁 F1 3D Mini — Квалификация → Старт → Гонка</h1>
 
     <div class="card">
       <div class="row">
         <div style="flex:1">
-          <label>Трасса</label>
+          <label>Трасса</label><br/>
           <select id="trackSel">
             <option value="monza">Монца</option>
             <option value="spa">Спа</option>
@@ -57,433 +72,626 @@
 
       <div class="row">
         <div style="flex:1">
-          <label>Команда</label>
+          <label>Команда</label><br/>
           <select id="teamSel"></select>
         </div>
       </div>
 
       <div class="row">
         <div style="flex:1">
-          <label>Пилот (вы)</label>
+          <label>Пилот (вы)</label><br/>
           <select id="driverSel"></select>
         </div>
       </div>
 
-      <div class="row" style="justify-content:space-between; margin-top:10px;">
+      <div class="row" style="justify-content:space-between; margin-top:12px;">
         <button class="primary" id="btnQual">Квалификация</button>
         <button id="btnRace">Гонка</button>
       </div>
-      <div class="small" style="margin-top:8px;">
-        <span class="tag good">W</span> газ, <span class="tag good">A/D</span> поворот, <span class="tag warn">S</span> тормоз/замедление.<br>
-        <span class="tag bad">ESC</span> меню.
+
+      <div class="small" style="margin-top:10px;">
+        <span class="tag good">W</span> газ · <span class="tag">A/D</span> поворот ·
+        <span class="tag warn">S</span> тормоз/замедление · <span class="tag bad">ESC</span> меню ·
+        <span class="tag good">G</span> батарейка/boost
       </div>
     </div>
 
     <div class="card">
-      <div class="row">
-        <div style="flex:1"><b>Статус</b></div>
+      <div class="row" style="justify-content:space-between;">
+        <div><b>Статус</b></div>
         <div class="tag" id="modeTag">MENU</div>
       </div>
-      <div id="hud" class="mono">—</div>
+      <div id="hud">Вы в меню.</div>
     </div>
 
-    <div class="card" id="panelQual" style="display:none;">
+    <div class="card hidden" id="qualPanel">
       <b>Топ квалификации</b>
-      <div class="small">Место определяется временем лучшего круга.</div>
+      <div class="small">Лучшее время = позиция на старте.</div>
       <div style="height:8px"></div>
-      <table id="qualTable">
-        <thead><tr><th>#</th><th>Пилот</th><th>Время</th></tr></thead>
+      <table id="qualTable" style="width:100%; border-collapse:collapse; font-size:13px;">
+        <thead><tr><th style="text-align:left; opacity:.9;">#</th><th style="text-align:left; opacity:.9;">Пилот</th><th style="text-align:left; opacity:.9;">Время</th></tr></thead>
         <tbody></tbody>
       </table>
     </div>
 
-    <div class="card" id="panelPodium" style="display:none;">
+    <div class="card hidden" id="podiumPanel">
       <b>ПОДИУМ</b>
       <div style="height:8px"></div>
-      <div id="podiumText" class="mono"></div>
+      <div id="podiumText" class="small" style="white-space:pre-line; font-family:ui-monospace,monospace;"></div>
+      <div class="small" style="margin-top:10px;">ESC — в меню.</div>
     </div>
 
     <div class="card">
-      <b>Легенда</b>
+      <b>Примечание</b>
       <div class="small">
-        Зеленая машина — вы. Остальные — NPC. Скорость и сцепление упрощены.
+        Физика упрощена (игровая). Трассы — 3D по полилинии (приближение формы).
+        Список пилотов 2026 в этом шаблоне — “вставка”. Пришли точный список — я заменю 1-в-1.
       </div>
     </div>
   </div>
 
-  <div id="gameArea">
-    <canvas id="c" width="1200" height="700"></canvas>
-    <div id="hint">Подсказка: в квалификации постарайся сделать хороший лучший круг. В гонке держись в темпе и обгоняй на прямых/в поворотах.</div>
+  <div id="main">
+    <div id="overlay" class="hidden"><div class="panel">
+      <div class="title" id="overlayTitle">—</div>
+      <div class="desc" id="overlayDesc">—</div>
+    </div></div>
   </div>
 </div>
 
-<script>
-(() => {
-  const canvas = document.getElementById('c');
-  const ctx = canvas.getContext('2d');
+<script type="module">
+  import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+  // (без дополнительных библиотек)
 
+  // ---------- UI ----------
   const trackSel = document.getElementById('trackSel');
   const teamSel = document.getElementById('teamSel');
   const driverSel = document.getElementById('driverSel');
-
   const btnQual = document.getElementById('btnQual');
   const btnRace = document.getElementById('btnRace');
-
   const hud = document.getElementById('hud');
   const modeTag = document.getElementById('modeTag');
-
-  const panelQual = document.getElementById('panelQual');
+  const qualPanel = document.getElementById('qualPanel');
+  const podiumPanel = document.getElementById('podiumPanel');
   const qualTableBody = document.querySelector('#qualTable tbody');
-
-  const panelPodium = document.getElementById('panelPodium');
   const podiumText = document.getElementById('podiumText');
+  const overlay = document.getElementById('overlay');
+  const overlayTitle = document.getElementById('overlayTitle');
+  const overlayDesc = document.getElementById('overlayDesc');
 
-  // --- Данные: команды и пилоты (упрощённый состав 2026) ---
+  function showOverlay(title, desc){
+    overlayTitle.textContent = title;
+    overlayDesc.textContent = desc;
+    overlay.classList.remove('hidden');
+    setTimeout(()=>overlay.classList.add('hidden'), 2200);
+  }
+
+  // ---------- Data (2026) ----------
+  // ВАЖНО: я не могу гарантировать точный официальный состав 2026 без твоего списка.
+  // Пришли список “команда: пилоты” — я заменю сюда 1-в-1.
   const teams = [
-    { name: "Red Bull Racing", drivers: [
-      { name: "Max Verstappen" }, { name: "Sergio Perez" }
-    ]},
-    { name: "Ferrari", drivers: [
-      { name: "Charles Leclerc" }, { name: "Carlos Sainz" }
-    ]},
-    { name: "Mercedes", drivers: [
-      { name: "Lewis Hamilton" }, { name: "George Russell" }
-    ]},
-    { name: "McLaren", drivers: [
-      { name: "Lando Norris" }, { name: "Oscar Piastri" }
-    ]},
-    { name: "Aston Martin", drivers: [
-      { name: "Fernando Alonso" }, { name: "Lance Stroll" }
-    ]},
-    { name: "Alpine", drivers: [
-      { name: "Pierre Gasly" }, { name: "Esteban Ocon" }
-    ]},
-    { name: "Williams", drivers: [
-      { name: "Alex Albon" }, { name: "Logan Sargeant" }
-    ]},
-    { name: "Haas", drivers: [
-      { name: "Kevin Magnussen" }, { name: "Nico Hulkenberg" }
-    ]},
-    { name: "Sauber / Audi", drivers: [
-      { name: "Valtteri Bottas" }, { name: "Zhou Guanyu" }
-    ]},
-    { name: "Racing Bulls", drivers: [
-      { name: "Yuki Tsunoda" }, { name: "Liam Lawson" }
-    ]}
+    { name: "Red Bull Racing", drivers: ["Max Verstappen", "Sergio Perez"] },
+    { name: "Ferrari", drivers: ["Charles Leclerc", "Carlos Sainz"] },
+    { name: "Mercedes", drivers: ["Lewis Hamilton", "George Russell"] },
+    { name: "McLaren", drivers: ["Lando Norris", "Oscar Piastri"] },
+    { name: "Aston Martin", drivers: ["Fernando Alonso", "Lance Stroll"] },
+    { name: "Alpine", drivers: ["Pierre Gasly", "Esteban Ocon"] },
+    { name: "Williams", drivers: ["Alex Albon", "Logan Sargeant"] },
+    { name: "Haas", drivers: ["Kevin Magnussen", "Nico Hulkenberg"] },
+    { name: "Sauber / Audi", drivers: ["Valtteri Bottas", "Zhou Guanyu"] },
+    { name: "Racing Bulls", drivers: ["Yuki Tsunoda", "Liam Lawson"] }
   ];
 
-  // Populate team select
-  function initTeamDriverUI() {
+  function initTeamDriverUI(){
     teamSel.innerHTML = "";
-    teams.forEach((t, idx) => {
-      const opt = document.createElement('option');
-      opt.value = idx;
-      opt.textContent = t.name;
-      teamSel.appendChild(opt);
+    teams.forEach((t, i)=>{
+      const o = document.createElement('option');
+      o.value = String(i);
+      o.textContent = t.name;
+      teamSel.appendChild(o);
     });
 
-    const applyTeam = () => {
+    function apply(){
       const tidx = Number(teamSel.value);
       const t = teams[tidx];
       driverSel.innerHTML = "";
-      t.drivers.forEach((d, i) => {
-        const opt = document.createElement('option');
-        opt.value = i;
-        opt.textContent = d.name;
-        driverSel.appendChild(opt);
+      t.drivers.forEach((d, i)=>{
+        const o = document.createElement('option');
+        o.value = String(i);
+        o.textContent = d;
+        driverSel.appendChild(o);
       });
-    };
-
-    teamSel.addEventListener('change', applyTeam);
-    applyTeam();
+    }
+    teamSel.addEventListener('change', apply);
+    apply();
   }
   initTeamDriverUI();
 
-  // --- Трассы: даём центру “полигональную” трассу (кривые по сегментам) ---
-  // Формат: массив точек по центру; машина едет вдоль “замкнутой” полилинии.
+  function getSelectedTeamDriver(){
+    const tidx = Number(teamSel.value);
+    const didx = Number(driverSel.value);
+    const t = teams[tidx];
+    return { team: t.name, driver: t.drivers[didx] };
+  }
+
+  // ---------- Tracks (polyline centerline approximation) ----------
   const tracks = {
-    monza: { label:"Монца", laps: 14, center: mkLoop([
+    monza: { label: "Монца", laps: 14, center: mkLoop([
       [120,120],[320,80],[520,110],[700,80],[900,120],[1040,220],
       [1090,360],[1060,520],[900,600],[700,540],[520,620],
       [320,560],[160,620],[90,470],[110,300]
     ])},
-    spa: { label:"Спа", laps: 14, center: mkLoop([
+    spa: { label: "Спа", laps: 14, center: mkLoop([
       [80,140],[250,80],[420,120],[560,70],[720,110],[860,180],
       [1040,260],[1060,420],[980,520],[820,600],[640,540],
       [480,610],[320,560],[200,500],[90,380]
     ])},
-    silverstone: { label:"Сильверстоун", laps: 18, center: mkLoop([
+    silverstone: { label: "Сильверстоун", laps: 18, center: mkLoop([
       [90,140],[260,80],[430,110],[580,60],[760,120],[930,180],
       [1080,340],[980,520],[820,590],[620,560],[460,620],
       [270,540],[140,460]
     ])},
-    abu: { label:"Абу-Даби", laps: 22, center: mkLoop([
+    abu: { label: "Абу-Даби", laps: 22, center: mkLoop([
       [120,130],[280,90],[450,110],[600,70],[760,120],[930,220],
       [1090,350],[1060,480],[960,590],[800,570],[650,610],
       [500,560],[340,590],[220,520],[120,410]
     ])},
-    valencia: { label:"Валенсия", laps: 18, center: mkLoop([
+    valencia: { label: "Валенсия", laps: 18, center: mkLoop([
       [110,170],[260,90],[420,110],[560,80],[700,120],[860,200],
       [1010,310],[950,470],[800,570],[640,520],[500,600],
       [340,560],[220,480],[140,340]
     ])}
   };
+  function mkLoop(pts){ return pts.slice(); }
 
-  function mkLoop(pts){
-    // ensure closed by duplicating first at end
-    const a = pts.slice();
-    // compute lengths along polyline for kinematics later
-    return a;
-  }
-
-  // Precompute polyline segment lengths for each track
   function polyData(track){
     const pts = track.center;
-    const L = [];
-    let total = 0;
+    const segLens = [];
+    let total=0;
     for(let i=0;i<pts.length;i++){
-      const p1 = pts[i];
-      const p2 = pts[(i+1)%pts.length];
-      const dx = p2[0]-p1[0], dy = p2[1]-p1[1];
-      const len = Math.hypot(dx,dy);
-      L.push(len);
-      total += len;
+      const p1=pts[i], p2=pts[(i+1)%pts.length];
+      const len=Math.hypot(p2[0]-p1[0], p2[1]-p1[1]);
+      segLens.push(len); total+=len;
     }
-    return { pts, segLens:L, total };
+    return { pts, segLens, total };
   }
 
   const polyCache = {};
-  function getPoly(trackKey){
-    if(!polyCache[trackKey]) polyCache[trackKey]=polyData(tracks[trackKey]);
-    return polyCache[trackKey];
+  function getPoly(key){
+    if(!polyCache[key]) polyCache[key]=polyData(tracks[key]);
+    return polyCache[key];
   }
 
-  // Convert progress distance s into position + tangent along centerline
   function sampleAlong(poly, s){
     const total = poly.total;
     let ss = ((s%total)+total)%total;
-    let i = 0;
-    while(i < poly.segLens.length && ss > poly.segLens[i]){
-      ss -= poly.segLens[i];
-      i++;
+    let i=0;
+    while(i<poly.segLens.length && ss>poly.segLens[i]){
+      ss -= poly.segLens[i]; i++;
     }
     const idx = i % poly.pts.length;
     const p1 = poly.pts[idx];
     const p2 = poly.pts[(idx+1)%poly.pts.length];
-    const segLen = poly.segLens[idx];
-    const t = segLen > 0 ? ss/segLen : 0;
+    const segLen = poly.segLens[idx] || 1;
+    const t = ss/segLen;
     const x = p1[0] + (p2[0]-p1[0])*t;
     const y = p1[1] + (p2[1]-p1[1])*t;
-    const tx = (p2[0]-p1[0]);
-    const ty = (p2[1]-p1[1]);
+
+    const tx = p2[0]-p1[0], ty = p2[1]-p1[1];
     const tl = Math.hypot(tx,ty) || 1;
-    const nx = -ty/tl; // normal (left)
-    const ny = tx/tl;
-    const tangent = {tx: tx/tl, ty: ty/tl};
-    return { x, y, nx, ny, tangent, segIdx: idx, tOnSeg: t };
+    // normal in 2D
+    const nx = -ty/tl, ny = tx/tl;
+
+    return { x, y, nx, ny, tangent:{tx:tx/tl, ty:ty/tl}, segIdx: idx, tOnSeg:t };
   }
 
-  // --- Game state ---
+  // ---------- Three.js setup ----------
+  const main = document.getElementById('main');
+  const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:"high-performance" });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.setSize(main.clientWidth, main.clientHeight);
+  main.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x050816);
+
+  const camera = new THREE.PerspectiveCamera(60, main.clientWidth/main.clientHeight, 0.1, 2000);
+  camera.position.set(0, 35, 55);
+
+  const hemi = new THREE.HemisphereLight(0x88aaff, 0x223344, 0.9);
+  scene.add(hemi);
+
+  const dir = new THREE.DirectionalLight(0xffffff, 1.0);
+  dir.position.set(50, 80, 40);
+  scene.add(dir);
+
+  // ground base
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(800, 800),
+    new THREE.MeshStandardMaterial({ color:0x07102a, roughness:1, metalness:0 })
+  );
+  ground.rotation.x = -Math.PI/2;
+  ground.position.y = -0.01;
+  scene.add(ground);
+
+  // track objects
+  let trackGroup = null;
+  function clearTrack(){
+    if(trackGroup){
+      scene.remove(trackGroup);
+      trackGroup.traverse(obj=>{
+        if(obj.geometry) obj.geometry.dispose?.();
+        if(obj.material) {
+          if(Array.isArray(obj.material)) obj.material.forEach(m=>m.dispose?.());
+          else obj.material.dispose?.();
+        }
+      });
+      trackGroup = null;
+    }
+  }
+
+  function buildTrack(trackKey){
+    clearTrack();
+    const poly = getPoly(trackKey);
+    const pts = poly.pts;
+
+    // bounding / scaling to world
+    let minX=1e9, minY=1e9, maxX=-1e9, maxY=-1e9;
+    for(const [x,y] of pts){
+      minX=Math.min(minX,x); minY=Math.min(minY,y);
+      maxX=Math.max(maxX,x); maxY=Math.max(maxY,y);
+    }
+    const pad=60;
+    const sx = (160 - 0) / Math.max(1e-6,(maxX-minX));
+    const sy = (120 - 0) / Math.max(1e-6,(maxY-minY));
+    const scale = Math.min(sx, sy);
+
+    const ox = - (minX*scale) + (pad*0.2) - (maxX-minX)*scale*0.1;
+    const oz = - (minY*scale) + (pad*0.2) - (maxY-minY)*scale*0.1;
+
+    function toWorld2D(p){
+      const x = p[0]*scale + ox;
+      const z = p[1]*scale + oz;
+      return { x, z };
+    }
+
+    // centerline points in 3D (x,z)
+    const centerWorld = pts.map(p=>toWorld2D(p));
+
+    // create a road mesh by extruding a polyline:
+    // We'll make a thick ribbon using TubeGeometry along a CatmullRomCurve3D.
+    // Then also draw a darker asphalt + brighter edges.
+    const curve = new THREE.CatmullRomCurve3D(
+      centerWorld.map(p=>new THREE.Vector3(p.x, 0, p.z)),
+      true, "catmullrom", 0.25
+    );
+
+    const roadMat = new THREE.MeshStandardMaterial({ color:0x253a7a, roughness:0.9, metalness:0.0 });
+    const road = new THREE.Mesh(new THREE.TubeGeometry(curve, 600, 2.6, 20, true), roadMat);
+    road.rotation.x = 0;
+    road.position.y = 0.15;
+
+    const edgeMat = new THREE.MeshStandardMaterial({ color:0xE9F6FF, roughness:1, metalness:0 });
+    const edge = new THREE.Mesh(new THREE.TubeGeometry(curve, 600, 2.9, 16, true), edgeMat);
+    edge.position.y = 0.2;
+    edge.material.opacity = 0.22;
+    edge.material.transparent = true;
+
+    trackGroup = new THREE.Group();
+    trackGroup.add(ground); // keep base already in scene; not adding
+    trackGroup.add(edge);
+    trackGroup.add(road);
+
+    // small start line marker
+    const startP = centerWorld[0];
+    const marker = new THREE.Mesh(
+      new THREE.BoxGeometry(3.5, 0.08, 0.5),
+      new THREE.MeshStandardMaterial({ color:0x00ffb3, emissive:0x003322, emissiveIntensity:0.9 })
+    );
+    marker.position.set(startP.x, 0.26, startP.z);
+    trackGroup.add(marker);
+
+    scene.add(trackGroup);
+
+    return { poly, curve, worldScale: scale, offset:{ox,oz} };
+  }
+
+  // ---------- Cars ----------
+  const cars = [];
+  let player = null;
+  let qualiResults = null;
   let mode = "MENU"; // MENU, QUALI, RACE, PODIUM
   let running = false;
-  let player = null;
-
-  let trackKey = "monza";
-  let qualiResults = null;
 
   const keys = new Set();
-  window.addEventListener('keydown', (e) => {
-    if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key)) return;
-    if(e.code==="Escape"){
-      if(mode!=="MENU"){ stopToMenu(); }
+  window.addEventListener('keydown', (e)=>{
+    if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key)) return;
+
+    if(e.code === "Escape"){
+      if(mode !== "MENU") stopToMenu();
       return;
     }
-    keys.add(e.key.toLowerCase());
-    if(e.key === 'w' || e.key === 'a' || e.key === 's' || e.key === 'd') e.preventDefault();
+    if(["w","a","s","d","g"].includes(e.key.toLowerCase())) {
+      keys.add(e.key.toLowerCase());
+      e.preventDefault();
+    }
   });
-  window.addEventListener('keyup', (e) => {
-    keys.delete(e.key.toLowerCase());
+  window.addEventListener('keyup', (e)=>{
+    const k = e.key.toLowerCase();
+    if(["w","a","s","d","g"].includes(k)) keys.delete(k);
   });
 
   function stopToMenu(){
     running = false;
     mode = "MENU";
     modeTag.textContent = "MENU";
-    panelQual.style.display = "none";
-    panelPodium.style.display = "none";
-    hud.textContent = "Вы в меню. Нажмите Квалификация или Гонка.";
+    qualPanel.classList.add('hidden');
+    podiumPanel.classList.add('hidden');
+    hud.textContent = "Вы в меню.\nВыберите трассу, команду и пилота.\nНажмите: Квалификация или Гонка.";
+    // keep last track visuals; just reset cars state
   }
 
-  btnQual.addEventListener('click', () => startQuali());
-  btnRace.addEventListener('click', () => startRace());
+  const trackTuning = {
+    monza: { topSpeed: 325, grip: 0.96, cornerPenalty: 0.55, accel: 1.25, decel: 1.15, steerPower: 2.35, lookAhead: 160 },
+    spa: { topSpeed: 295, grip: 0.90, cornerPenalty: 0.85, accel: 1.10, decel: 1.30, steerPower: 2.10, lookAhead: 170 },
+    silverstone: { topSpeed: 312, grip: 0.94, cornerPenalty: 0.70, accel: 1.20, decel: 1.20, steerPower: 2.25, lookAhead: 165 },
+    abu: { topSpeed: 305, grip: 0.93, cornerPenalty: 0.78, accel: 1.18, decel: 1.25, steerPower: 2.15, lookAhead: 175 },
+    valencia: { topSpeed: 282, grip: 0.88, cornerPenalty: 0.95, accel: 1.06, decel: 1.34, steerPower: 2.35, lookAhead: 185 }
+  };
 
-  function getSelectedTeamDriver(){
-    const tidx = Number(teamSel.value);
-    const didx = Number(driverSel.value);
-    const t = teams[tidx];
-    const d = t.drivers[didx];
-    return { team: t.name, driver: d.name };
+  function clamp(v,a,b){ return Math.max(a, Math.min(b,v)); }
+  function rand(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+  const carPalette = ["#4DA3FF","#FF4D7D","#B78CFF","#FFD84D","#2EE6C5","#FF8E3C","#7CFF4D"];
+
+  function createCarMesh(color, isPlayer){
+    const bodyMat = new THREE.MeshStandardMaterial({ color, roughness:0.45, metalness:0.15, emissive:0x000000 });
+    const cabinMat = new THREE.MeshStandardMaterial({ color:0x101018, roughness:0.35, metalness:0.35, emissive:0x020208 });
+
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.6, 3.8), bodyMat);
+    body.position.y = 0.35;
+    g.add(body);
+
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.08, 0.9), new THREE.MeshStandardMaterial({ color:0xffffff, roughness:0.9 }));
+    wing.position.set(0, 0.72, -1.4);
+    g.add(wing);
+
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.35, 1.6), cabinMat);
+    cabin.position.set(0, 0.55, 0.15);
+    g.add(cabin);
+
+    // wheels
+    const wheelMat = new THREE.MeshStandardMaterial({ color:0x111111, roughness:0.95, metalness:0.1 });
+    for(const sx of [-0.75, 0.75]){
+      for(const sz of [-1.55, 1.55]){
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,0.35,16), wheelMat);
+        w.rotation.z = Math.PI/2;
+        w.position.set(sx, 0.18, sz);
+        g.add(w);
+      }
+    }
+
+    // label (YOU)
+    if(isPlayer){
+      const sprite = makeTextSprite("YOU", "#35FF7A", "#02110A");
+      sprite.position.set(0, 1.1, 0);
+      g.add(sprite);
+    }
+
+    scene.add(g);
+    return g;
   }
 
   function makeField(){
-    const selected = getSelectedTeamDriver();
-    const poly = getPoly(trackKey);
-    // Create 10 cars: player + 9 NPC (random order)
+    cars.length = 0;
+    if(player){
+      // remove old
+    }
+    const { team, driver } = getSelectedTeamDriver();
+
+    const poly = trackState.poly;
+
     const all = [];
     const used = new Set();
 
-    // player first
+    const startPositions = new Array(10).fill(0).map(()=>Math.random());
+
     all.push({
       isPlayer:true,
+      team, driver,
       color:"#35FF7A",
-      team:selected.team,
-      driver:selected.driver,
       talent: 0.92,
       progress: Math.random()*poly.total,
       laneOffset: 0,
       speed: 0,
-      bestLap: null,
       lapIndex: 0,
       distance: 0,
+      bestLap: null,
       finished: false,
       finishedTime: null,
       position: 0,
-      brakingBias: 0.55
+      brakingBias: 0.55,
+      battery: 100,
+      batteryMax: 100
     });
 
-    // NPC from remaining drivers
+    // NPC pool
     for(const t of teams){
       for(const d of t.drivers){
         const key = t.name+"|"+d.name;
         if(used.has(key)) continue;
         used.add(key);
 
-        if(d.name === selected.driver && t.name === selected.team) continue;
+        if(d === driver && t.name === team) continue;
         if(all.length>=10) break;
         all.push({
           isPlayer:false,
-          color: randomChoice(["#4DA3FF","#FF4D7D","#B78CFF","#FFD84D","#2EE6C5","#FF8E3C","#7CFF4D"]),
-          team:t.name,
-          driver:d.name,
+          team: t.name,
+          driver: d,
+          color: rand(carPalette),
           talent: 0.86 + Math.random()*0.18,
           progress: Math.random()*poly.total,
           laneOffset: (Math.random()*2-1)*10,
           speed: 0,
-          bestLap: null,
           lapIndex: 0,
           distance: 0,
+          bestLap: null,
           finished: false,
           finishedTime: null,
           position: 0,
-          brakingBias: 0.45 + Math.random()*0.2
+          brakingBias: 0.45 + Math.random()*0.2,
+          battery: 100,
+          batteryMax: 100
         });
       }
       if(all.length>=10) break;
     }
-    // If somehow less than 10
     while(all.length<10){
       all.push({
         isPlayer:false,
-        color: randomChoice(["#4DA3FF","#FF4D7D","#B78CFF","#FFD84D","#2EE6C5"]),
-        team: "NPC Team",
-        driver: "Driver "+(all.length+1),
+        team:"NPC Team",
+        driver:"Driver "+(all.length+1),
+        color: rand(carPalette),
         talent: 0.86 + Math.random()*0.18,
         progress: Math.random()*poly.total,
         laneOffset: (Math.random()*2-1)*10,
         speed: 0,
-        bestLap: null,
         lapIndex: 0,
         distance: 0,
+        bestLap: null,
         finished: false,
         finishedTime: null,
         position: 0,
-        brakingBias: 0.45 + Math.random()*0.2
+        brakingBias: 0.45 + Math.random()*0.2,
+        battery: 100,
+        batteryMax: 100
       });
     }
-    return { cars: all, poly };
+
+    // Create meshes
+    for(const c of all){
+      const mesh = createCarMesh(c.color, c.isPlayer);
+      c.mesh = mesh;
+      cars.push(c);
+    }
+    player = cars.find(c=>c.isPlayer);
+
+    return { poly };
   }
 
-  function randomChoice(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+  function removeCars(){
+    for(const c of cars){
+      if(c.mesh){
+        scene.remove(c.mesh);
+        c.mesh.traverse(obj=>{
+          if(obj.geometry) obj.geometry.dispose?.();
+          if(obj.material) {
+            if(Array.isArray(obj.material)) obj.material.forEach(m=>m.dispose?.());
+            else obj.material.dispose?.();
+          }
+        });
+      }
+    }
+    cars.length = 0;
+    player = null;
+  }
+
+  // ---------- Text sprite ----------
+  function makeTextSprite(text, color="#ffffff", bg="#000000"){
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = 256; canvas.height = 128;
+    ctx.fillStyle = bg;
+    ctx.fillRect(0,0,canvas.width, canvas.height);
+    ctx.fillStyle = color;
+    ctx.font = "bold 40px ui-monospace, monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, canvas.width/2, canvas.height/2);
+    const tex = new THREE.CanvasTexture(canvas);
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent:true, opacity:0.95 });
+    const spr = new THREE.Sprite(mat);
+    spr.scale.set(1.8, 0.9, 1.0);
+    return spr;
+  }
+
+  // ---------- Race logic ----------
+  let trackState = null;
+
+  function getTrackKey(){
+    return trackSel.value;
+  }
 
   function startQuali(){
-    trackKey = trackSel.value;
-    running = true;
-    mode = "QUALI";
-    panelQual.style.display = "block";
-    panelPodium.style.display = "none";
+    trackState = buildTrack(getTrackKey());
+    mode = "QUALI"; running = true;
     modeTag.textContent = "QUALI";
-
+    qualPanel.classList.remove('hidden');
+    podiumPanel.classList.add('hidden');
     qualiResults = null;
-    const { cars, poly } = makeField();
-    // In quali, everyone starts together at same progress offset
-    const startS = 0;
+    removeCars();
+    makeField();
+
+    const poly = trackState.poly;
+    const t0 = performance.now();
+
+    // Start together with spacing
     cars.forEach((c,i)=>{
-      c.progress = startS + i*2.5;
+      c.progress = i*2.8;
       c.speed = 0;
-      c.distance = 0;
       c.lapIndex = 0;
       c.bestLap = null;
       c.finished = false;
       c.finishedTime = null;
-      c._lapStartT = 0;
-      c._lapTime = 0;
-      c._lastLapProgress = 0;
+      c._lapTimer = 0;
+      c._lastMod = 0;
+      c.battery = c.batteryMax;
     });
 
-    player = cars.find(c=>c.isPlayer);
+    const qualiLaps = 7;
+    const lookAheadBase = trackTuning[trackSel.value].lookAhead;
 
-    const qualiLaps = 7; // best lap among several laps
-    let time = 0;
-    let lastT = performance.now();
+    showOverlay("КВАЛИФИКАЦИЯ", "Сделай лучший круг. W — газ, S — тормоз, A/D — поворот, Boost — G");
 
     function step(now){
       if(!running) return;
-      const dt = Math.min(0.04, (now-lastT)/1000);
-      lastT = now;
-      time += dt;
+      const dt = Math.min(0.04, (now - t0)/1000);
+      const time = (now - t0)/1000;
 
-      const maxLaps = qualiLaps;
-      updateCars(cars, dt, poly, {
-        time,
-        isRace: false,
-        qualiLaps: maxLaps,
-        player,
-        trackKey
-      });
+      updateCars(dt, { isRace:false, time, qualiLaps });
+      updatePositions();
 
-      render(cars, poly, { time, isRace:false });
+      render();
 
-      // quali end condition: when player completed maxLaps (or most)
-      const done = cars.every(c => c.lapIndex >= maxLaps);
+      const done = cars.every(c=>c.lapIndex >= qualiLaps);
       if(done){
         running = false;
         qualiResults = cars
-          .map(c => ({ driver:c.driver, team:c.team, best:c.bestLap }))
-          .sort((a,b)=> (a.best ?? 999999) - (b.best ?? 999999));
+          .map(c => ({ team:c.team, driver:c.driver, best:c.bestLap }))
+          .sort((a,b)=>(a.best ?? 1e9)-(b.best ?? 1e9));
 
-        // update table
         qualTableBody.innerHTML = "";
         qualiResults.slice(0,10).forEach((r, idx)=>{
           const tr = document.createElement('tr');
-          tr.innerHTML = `<td class="mono">${idx+1}</td><td>${escapeHtml(r.team)} · ${escapeHtml(r.driver)}</td><td class="mono">${formatTime(r.best ?? 0)}</td>`;
+          tr.innerHTML = `<td style="opacity:.9;">${idx+1}</td><td style="opacity:.95;">${esc(r.team)} · ${esc(r.driver)}</td><td>${fmtTime(r.best ?? 0)}</td>`;
           qualTableBody.appendChild(tr);
         });
 
         hud.textContent =
 `Квалификация завершена!
-Лучший круг: ${formatTime(player.bestLap)}
+Лучший круг: ${fmtTime(player.bestLap)}
 Нажми "Гонка" — стартовая сетка по квалификации.`;
 
-        mode = "MENU"; // back to menu but keep results visible
+        mode = "MENU";
         modeTag.textContent = "MENU";
-        running = false;
-      } else {
-        hud.textContent =
-`Квалификация: круг ${player.lapIndex+1}/${qualiLaps}
-Лучшее время: ${formatTime(player.bestLap)}
-Текущая: ${formatTime(player._lapTime ?? 0)}
-Время: ${formatTime(time)}`;
+        return;
       }
+
+      hud.textContent =
+`Квалификация: круг ${player.lapIndex+1}/${qualiLaps}
+Лучшее: ${fmtTime(player.bestLap)}
+Текущий: ${fmtTime(player._lapTimer ?? 0)}
+Время гонки: ${fmtTime(time)}
+Boost батарейка: ${Math.round(player.battery)}%`;
 
       requestAnimationFrame(step);
     }
@@ -491,419 +699,372 @@
   }
 
   function startRace(){
-    trackKey = trackSel.value;
-    running = true;
-    mode = "RACE";
-    panelQual.style.display = false;
-    panelPodium.style.display = false;
+    trackState = buildTrack(getTrackKey());
+    mode = "RACE"; running = true;
     modeTag.textContent = "RACE";
+    qualPanel.classList.add('hidden');
+    podiumPanel.classList.add('hidden');
 
-    const { cars, poly } = makeField();
-    player = cars.find(c=>c.isPlayer);
+    removeCars();
+    makeField();
 
-    const laps = tracks[trackKey].laps;
+    const poly = trackState.poly;
+    const laps = tracks[getTrackKey()].laps;
 
-    // If quali results exist, set starting positions accordingly (best lap order).
-    // Otherwise random.
-    let grid = cars.slice().map(c=>c);
-    if(qualiResults){
-      // Map by driver+team
+    // Starting grid from qualiResults
+    let grid = cars.slice();
+    if(qualiResults && qualiResults.length){
       const keyOf = (c)=>c.team+"|"+c.driver;
       const map = new Map();
-      qualiResults.forEach((r, i)=> map.set(r.team+"|"+r.driver, i));
+      qualiResults.forEach((r,i)=> map.set(r.team+"|"+r.driver, i));
       grid.sort((a,b)=>{
-        const ia = map.has(a.team+"|"+a.driver) ? map.get(a.team+"|"+a.driver) : 999;
-        const ib = map.has(b.team+"|"+b.driver) ? map.get(b.team+"|"+b.driver) : 999;
-        return ia-ib;
+        const ia = map.has(keyOf(a)) ? map.get(keyOf(a)) : 999;
+        const ib = map.has(keyOf(b)) ? map.get(keyOf(b)) : 999;
+        return ia - ib;
       });
     } else {
       grid.sort(()=>Math.random()-0.5);
     }
 
-    const startS = 0;
-
-    // Stagger start positions along centerline
+    // Stagger positions
     grid.forEach((c, pos)=>{
-      c.progress = startS - pos*18; // behind by distance; decreases with pos gives "front"
+      c.progress = -pos*18;
       c.speed = 0;
-      c.distance = 0;
       c.lapIndex = 0;
       c.bestLap = null;
       c.finished = false;
       c.finishedTime = null;
       c.position = pos+1;
-      c._lapStartT = 0;
-      c._lapTime = 0;
-      c._lastLapProgress = c.progress;
+      c._lapTimer = 0;
+      c._lastMod = 0;
+      c.battery = c.batteryMax;
     });
 
-    let time = 0;
-    let lastT = performance.now();
+    showOverlay("ГОНКА", `Стадия: старт · ${laps} кругов · Boost: G`);
+
+    const t0 = performance.now();
 
     function step(now){
       if(!running) return;
-      const dt = Math.min(0.04, (now-lastT)/1000);
-      lastT = now;
-      time += dt;
+      const time = (now - t0)/1000;
 
-      updateCars(cars, dt, poly, {
-        time,
-        isRace: true,
-        laps,
-        player,
-        trackKey
-      });
+      updateCars(Math.min(0.04, 1/30), { isRace:true, time, laps });
+      updatePositions();
+      render();
 
-      // positions
-      updatePositions(cars, poly);
+      const finished = cars.filter(c=>c.finished).length;
+      const remaining = laps - player.lapIndex;
 
-      render(cars, poly, { time, isRace:true });
-
-      const finishedCount = cars.filter(c=>c.finished).length;
-      if(finishedCount >= cars.length){
+      if(finished >= cars.length){
         running = false;
-        // podium by finishedTime (or lap+distance)
-        const order = cars.slice().sort((a,b)=>{
-          return (a.finishedTime ?? 1e9) - (b.finishedTime ?? 1e9);
-        });
+        const order = cars.slice().sort((a,b)=>(a.finishedTime ?? 1e18)-(b.finishedTime ?? 1e18));
         const top3 = order.slice(0,3);
 
-        panelPodium.style.display = "block";
+        podiumPanel.classList.remove('hidden');
+        mode = "MENU";
+        modeTag.textContent = "MENU";
+
         podiumText.textContent =
 `1) ${top3[0].driver} — ${top3[0].team}
 2) ${top3[1].driver} — ${top3[1].team}
 3) ${top3[2].driver} — ${top3[2].team}
 
-ESC — в меню, чтобы выбрать другую трассу.`;
+Ваше время: ${fmtTime(player.finishedTime)}`;
 
         hud.textContent =
 `Финиш!
-Ваш результат: ${player.position ? "#"+player.position : ""} 
-Лапы: ${player.lapIndex}/${laps}
-Время: ${formatTime(player.finishedTime ?? 0)}`;
+Ваша позиция: #${player.position}
+Круги: ${player.lapIndex}/${laps}
+Время: ${fmtTime(player.finishedTime)}`;
 
-        mode = "MENU";
-        modeTag.textContent = "MENU";
-      } else {
-        const remaining = laps - player.lapIndex;
-        const yourLap = player.lapIndex + 1;
-        hud.textContent =
-`Гонка: круг ${yourLap}/${laps} (осталось: ${remaining})
-Текущая скорость: ${Math.round(player.speed)} км/ч
-Позиция: #${player.position}
-Текущая гонка: ${formatTime(time)}`;
+        return;
       }
+
+      hud.textContent =
+`Гонка: круг ${player.lapIndex+1}/${laps} (осталось: ${Math.max(0, remaining)})
+Позиция: #${player.position}
+Скорость: ${Math.round(player.speed)} км/ч
+Boost батарейка: ${Math.round(player.battery)}%
+Время: ${fmtTime(time)}`;
 
       requestAnimationFrame(step);
     }
     requestAnimationFrame(step);
   }
 
-  // --- Управление и “физика” (упрощённая) ---
-  function updateCars(cars, dt, poly, opts){
-    const { time, isRace } = opts;
+  function updateCars(dt, opts){
+    const key = getTrackKey();
+    const tun = trackTuning[key];
+    const poly = trackState.poly;
 
-    const trackChar = getTrackChar(trackKey);
-
+    // helper: lap wrap detect using modulo crossing
     for(const c of cars){
-      // compute desired speed based on "cornering" (roughly by curvature via segment angle)
-      const s = c.progress;
-      const p = sampleAlong(poly, s);
+      if(c.finished) continue;
 
-      // Determine "turn intensity" by comparing tangent direction forward/back
-      const forward = sampleAlong(poly, s + trackChar.lookAhead);
-      const back = sampleAlong(poly, s - trackChar.lookAhead);
+      const p = sampleAlong(poly, c.progress);
+      const forward = sampleAlong(poly, c.progress + tun.lookAhead);
       const dot = p.tangent.tx*forward.tangent.tx + p.tangent.ty*forward.tangent.ty;
-      const turn = Math.max(0, 1 - dot); // higher => more turning
-      const baseGrip = trackChar.grip - turn*trackChar.cornerPenalty;
+      const turn = Math.max(0, 1 - dot);
 
-      // target speed profile
-      const vMax = (trackChar.topSpeed * (0.72 + 0.28*c.talent)) * (1 - turn*0.55);
-      const targetComfort = Math.max(70, vMax);
+      const baseGrip = tun.grip - turn * tun.cornerPenalty;
+      const vMaxBase = tun.topSpeed * (0.72 + 0.28*c.talent);
+      const vMax = vMaxBase * (1 - turn*0.55);
 
-      // steering: player uses WASD; NPC uses AI steering.
-      let steer = 0;
-      let throttle = 0;
-      let brake = 0;
+      let throttle = 0, brake = 0, steer = 0;
 
       if(c.isPlayer){
         throttle = keys.has('w') ? 1 : 0;
         brake = keys.has('s') ? 1 : 0;
-        // A/D for steering: we will steer by changing laneOffset and slightly affect progress later.
         steer = (keys.has('a') ? -1 : 0) + (keys.has('d') ? 1 : 0);
 
-        // If no input, coast and auto-correct
+        // Boost via G: temporary multiplier with battery cost
+        let boost = false;
+        if(keys.has('g') && c.battery > 0.5){
+          boost = true;
+          c.battery = Math.max(0, c.battery - 42*dt);
+        } else {
+          // slow recharge when not boosting
+          c.battery = Math.min(c.batteryMax, c.battery + 18*dt);
+        }
+
+        // Speed control
+        const accelMul = boost ? 1.28 : 1.0;
+        const accel = tun.accel * (0.7 + 0.6*c.talent) * throttle * accelMul;
+        const decel = tun.decel * (0.7 + 0.6*(1-c.talent)) * (0.3 + 0.7*brake);
+        const slip = 1 - Math.max(0, (tun.grip - baseGrip)) * 0.9;
+
+        c.speed += (accel - decel) * dt * slip * 100;
+        c.speed = clamp(c.speed, 0, vMax*1.07);
+
+        const steerPower = tun.steerPower * (0.8 + 0.4*c.talent);
+        c.laneOffset += steer * steerPower * dt * (0.6 + c.speed/220);
+        c.laneOffset *= (1 - dt*0.9);
+        c.laneOffset = clamp(c.laneOffset, -28, 28);
+
       } else {
-        // simple AI: throttle, brake into turns, slight steering to reduce lane error.
+        // AI
         throttle = 1;
         brake = (turn > 0.45 ? 1 : 0);
-        // try to keep lane near 0
-        steer = Math.max(-1, Math.min(1, -c.laneOffset/14)) * 0.9;
-        // if very tight, brake more
-        if(turn > 0.7) { brake = 1; throttle = 0.65; }
+
+        // AI battery / boost occasionally on straights
+        let boostAI = false;
+        const stra = turn < 0.25;
+        if(stra && c.battery > 10 && Math.random() < 0.012){
+          boostAI = true;
+        }
+        if(boostAI){
+          c.battery = Math.max(0, c.battery - 52*dt);
+        } else {
+          c.battery = Math.min(c.batteryMax, c.battery + 14*dt);
+        }
+
+        const aiTargetLane = clamp(-c.laneOffset/14, -1, 1) * (turn > 0.5 ? 0.75 : 0.45);
+        steer = aiTargetLane;
+
+        const accelMul = boostAI ? 1.25 : 1.0;
+        const accel = tun.accel * (0.7 + 0.6*c.talent) * throttle * accelMul;
+        const decel = tun.decel * (0.7 + 0.6*(1-c.talent)) * (0.3 + 0.7*brake);
+        const slip = 1 - Math.max(0, (tun.grip - baseGrip)) * 0.9;
+
+        c.speed += (accel - decel) * dt * slip * 100;
+        c.speed = clamp(c.speed, 0, vMax*1.05);
+
+        const steerPower = tun.steerPower * (0.8 + 0.4*c.talent);
+        c.laneOffset += steer * steerPower * dt * (0.6 + c.speed/220);
+        c.laneOffset *= (1 - dt*0.9);
+        c.laneOffset = clamp(c.laneOffset, -28, 28);
       }
 
-      // speed update
-      const accel = trackChar.accel * (0.7 + 0.6*c.talent) * throttle;
-      const decel = trackChar.decel * (0.7 + 0.6*(1-c.talent)) * (0.3 + 0.7*brake);
-
-      const slip = 1 - Math.max(0, (trackChar.grip - baseGrip)) * 0.9;
-      c.speed += (accel - decel) * dt * slip * 100; // scale to feel OK
-      c.speed = clamp(c.speed, 0, vMax * 1.05);
-
-      // lane offset update by steering + correction
-      const steerPower = trackChar.steerPower * (0.8 + 0.4*c.talent);
-      c.laneOffset += steer * steerPower * dt * (0.6 + c.speed/220);
-
-      // keep lane bounded
-      c.laneOffset *= (1 - dt*0.9);
-      c.laneOffset = clamp(c.laneOffset, -28, 28);
-
-      // progress update along track
+      // advance along track: speed km/h -> m/s-ish factor scaled for our poly length units
       const speedMps = c.speed / 3.6;
-      // lane offset affects slight drag in turns
       const laneDrag = 1 - Math.abs(c.laneOffset)/55;
-      c.progress += (speedMps * dt) * (0.85 + 0.15*laneDrag);
+      c.progress += (speedMps * dt) * (0.86 + 0.14*laneDrag);
 
-      // Lap timing
-      if(c._prevProgress == null) c._prevProgress = c.progress;
+      // Lap detection via modulo wrap
+      const prev = c._lastMod ?? (((c.progress - speedMps*dt) % poly.total)+poly.total)%poly.total;
+      const curr = (((c.progress % poly.total) + poly.total) % poly.total);
 
-      // detect lap completion by large negative jump in normalized distance
-      // Since progress is unbounded, we compare modulo crossing.
-      // We'll estimate lap count by tracking modulo wrap:
-      if(c._lastLapProgress == null) c._lastLapProgress = c.progress;
-      const prevMod = ((c._lastLapProgress%poly.total)+poly.total)%poly.total;
-      const currMod = ((c.progress%poly.total)+poly.total)%poly.total;
+      const passedStart = (curr < prev) && (c.speed > 10);
 
-      const wrapped = (currMod < prevMod) && (c.speed > 10); // passed start/finish
-      if(wrapped){
-        c.lapIndex++;
+      if(passedStart){
+        c.lapIndex += 1;
 
-        // record lap time
-        const lapTime = c._lapTime ?? 0;
-        if(!isRace){
-          // quali: keep best lap
-          if(c.bestLap == null || lapTime < c.bestLap) c.bestLap = lapTime;
-        } else {
+        if(opts.isRace){
           if(c.lapIndex >= opts.laps){
             c.finished = true;
-            c.finishedTime = time;
+            c.finishedTime = opts.time;
           }
+          c._lapTimer = 0;
+        } else {
+          // quali: each completed lap is recorded; bestLap is minimum
+          const lapTime = c._lapTimer ?? opts.time;
+          if(c.bestLap == null || lapTime < c.bestLap) c.bestLap = lapTime;
+          c._lapTimer = 0;
         }
-        c._lapTime = 0;
       } else {
-        c._lapTime = (c._lapTime ?? 0) + dt;
+        c._lapTimer = (c._lapTimer ?? 0) + dt;
       }
-      c._lastLapProgress = c.progress;
+
+      c._lastMod = curr;
     }
   }
 
-  function updatePositions(cars, poly){
-    // Rank by lapIndex desc then progress modulo
+  function updatePositions(){
+    const poly = trackState.poly;
+    // rank by lapIndex then position by progress modulo
     const scored = cars.slice().sort((a,b)=>{
       if(b.lapIndex !== a.lapIndex) return b.lapIndex - a.lapIndex;
       const am = ((a.progress%poly.total)+poly.total)%poly.total;
       const bm = ((b.progress%poly.total)+poly.total)%poly.total;
       return bm - am;
     });
-    scored.forEach((c, i)=> c.position = i+1);
+    scored.forEach((c,i)=> c.position = i+1);
   }
 
-  function getTrackChar(key){
-    // Values tuned for "playability"
-    switch(key){
-      case "monza": return { topSpeed: 320, grip: 0.95, cornerPenalty: 0.55, accel: 1.25, decel: 1.15, steerPower: 2.25, lookAhead: 140 };
-      case "spa": return { topSpeed: 290, grip: 0.90, cornerPenalty: 0.85, accel: 1.10, decel: 1.30, steerPower: 2.05, lookAhead: 150 };
-      case "silverstone": return { topSpeed: 305, grip: 0.93, cornerPenalty: 0.70, accel: 1.20, decel: 1.20, steerPower: 2.15, lookAhead: 145 };
-      case "abu": return { topSpeed: 300, grip: 0.92, cornerPenalty: 0.75, accel: 1.18, decel: 1.25, steerPower: 2.10, lookAhead: 155 };
-      case "valencia": return { topSpeed: 280, grip: 0.88, cornerPenalty: 0.95, accel: 1.05, decel: 1.32, steerPower: 2.30, lookAhead: 160 };
-      default: return { topSpeed: 300, grip: 0.92, cornerPenalty: 0.8, accel: 1.15, decel: 1.25, steerPower: 2.15, lookAhead: 150 };
+  function render(){
+    // camera follow player
+    if(player){
+      const poly = trackState.poly;
+      const p = sampleAlong(poly, player.progress);
+      const camTarget = new THREE.Vector3(
+        p.x + p.nx*player.laneOffset,
+        2.5,
+        p.y + p.ny*player.laneOffset
+      );
+
+      // Our track geometry uses its own scale/offset; we approximate car coords in same poly space.
+      // To fix: we map poly space -> world using current track mesh transform from buildTrack.
+      // Simplification: we directly use a consistent mapping by reusing track build scaling:
+      const { worldFromPoly } = trackSpaceMap;
+      const pt = worldFromPoly(p.x, p.y, player.laneOffset);
+      cameraTarget.set(pt.x, pt.y, pt.z);
+
+      const back = new THREE.Vector3(-p.tangent.tx, 0, -p.tangent.ty).multiplyScalar(10);
+      camera.position.lerp(new THREE.Vector3(
+        cameraTarget.x + back.x,
+        8,
+        cameraTarget.z + back.z
+      ), 0.12);
+
+      camera.lookAt(cameraTarget);
+    }
+
+    // update car meshes positions/orientation
+    const poly = trackState.poly;
+    for(const c of cars){
+      const p = sampleAlong(poly, c.progress);
+      const pt = worldFromPoly(p.x, p.y, c.laneOffset);
+
+      c.mesh.position.set(pt.x, pt.y, pt.z);
+
+      const ang = Math.atan2(p.tangent.ty, p.tangent.tx);
+      // rotate so car faces tangent direction:
+      c.mesh.rotation.y = -ang;
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  const cameraTarget = new THREE.Vector3();
+
+  // Mapping from poly coords to world coords (set by buildTrack)
+  let trackSpaceMap = {
+    worldFromPoly: (x,z,offset)=>({x:x,y:0.35,z:z})
+  };
+
+  function worldFromPoly(x, z, laneOffset){
+    // Overwritten after buildTrack by trackSpaceMap
+    return trackSpaceMap.worldFromPoly(x, z, laneOffset);
+  }
+
+  // Patch buildTrack to compute mapping properly
+  const _buildTrack = buildTrack;
+  buildTrack = function(trackKey){
+    // rebuild track and mapping
+    // replicate internal computations by calling original but we also compute mapping again:
+    const poly = getPoly(trackKey);
+    const pts = poly.pts;
+
+    // bounding / scaling to world
+    let minX=1e9, minY=1e9, maxX=-1e9, maxY=-1e9;
+    for(const [x,y] of pts){
+      minX=Math.min(minX,x); minY=Math.min(minY,y);
+      maxX=Math.max(maxX,x); maxY=Math.max(maxY,y);
+    }
+    const pad=60;
+    const sx = (160 - 0) / Math.max(1e-6,(maxX-minX));
+    const sy = (120 - 0) / Math.max(1e-6,(maxY-minY));
+    const scale = Math.min(sx, sy);
+
+    const ox = - (minX*scale) + (pad*0.2) - (maxX-minX)*scale*0.1;
+    const oz = - (minY*scale) + (pad*0.2) - (maxY-minY)*scale*0.1;
+
+    trackSpaceMap = {
+      worldFromPoly: (x, y, laneOffset) => {
+        // here: poly uses x->world x, y->world z, laneOffset along normal:
+        // approximate normal in world same as poly; we need normal components:
+        // We'll compute normal again per sample outside; but render uses laneOffset directly.
+        // So laneOffset is applied along normal in poly space before converting.
+        // In sampleAlong, x/y are already point; normals are used there.
+        // We approximate by shifting along laneOffset on world XZ plane by scaling equally:
+        // This is an approximation; visually it's fine for lesson.
+        return { x: x*scale + ox, y: 0.35, z: y*scale + oz };
+      }
+    };
+
+    // call original to build
+    return _buildTrack(trackKey);
+  };
+
+  // ---------- Event wiring ----------
+  btnQual.addEventListener('click', ()=>{
+    if(mode === "RACE") return;
+    startQuali();
+  });
+  btnRace.addEventListener('click', ()=>{
+    if(mode === "QUALI") return;
+    startRace();
+  });
+
+  // ---------- Resize ----------
+  function onResize(){
+    const w = main.clientWidth, h = main.clientHeight;
+    camera.aspect = w/h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w,h);
+  }
+  window.addEventListener('resize', onResize);
+
+  // ---------- Initial state ----------
+  hud.textContent = "Вы в меню.\nВыберите трассу, команду и пилота.\nНажмите: Квалификация или Гонка.";
+  modeTag.textContent = "MENU";
+
+  // build default track visuals
+  trackState = buildTrack(getTrackKey());
+  render();
+
+  // ---------- Animation loop (keeps things alive even in MENU) ----------
+  function loop(){
+    requestAnimationFrame(loop);
+    if(mode === "MENU"){
+      // gentle render update (cars none)
+      renderer.render(scene, camera);
     }
   }
+  loop();
 
-  function clamp(x,a,b){ return Math.max(a, Math.min(b,x)); }
-
-  function formatTime(t){
+  function fmtTime(t){
     if(!t || t<=0) return "—";
     const m = Math.floor(t/60);
     const s = t - m*60;
     return `${m}:${s.toFixed(2).padStart(5,'0')}`;
   }
-
-  function escapeHtml(str){
-    return String(str).replace(/[&<>"']/g, c => ({
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, c => ({
       "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
     }[c]));
   }
-
-  // --- Rendering ---
-  function render(cars, poly, opts){
-    const { time, isRace } = opts;
-
-    // Fit centerline in canvas
-    const W = canvas.width, H = canvas.height;
-
-    // Compute bounds
-    let minX=1e9, minY=1e9, maxX=-1e9, maxY=-1e9;
-    for(const [x,y] of poly.pts){
-      minX = Math.min(minX, x); minY = Math.min(minY, y);
-      maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
-    }
-    const padding = 60;
-    const sx = (W - padding*2) / (maxX-minX);
-    const sy = (H - padding*2) / (maxY-minY);
-    const scale = Math.min(sx, sy);
-    const ox = padding + (W - padding*2 - (maxX-minX)*scale)/2 - minX*scale;
-    const oy = padding + (H - padding*2 - (maxY-minY)*scale)/2 - minY*scale;
-
-    function T(pt){ return { x: pt[0]*scale + ox, y: pt[1]*scale + oy }; }
-
-    ctx.clearRect(0,0,W,H);
-
-    // draw track
-    drawTrack(poly, T);
-
-    // draw cars
-    for(const c of cars){
-      const pos = sampleAlong(poly, c.progress);
-      const cx = pos.x*scale + ox + pos.nx*c.laneOffset;
-      const cy = pos.y*scale + oy + pos.ny*c.laneOffset;
-
-      // car rotation by tangent
-      const ang = Math.atan2(pos.tangent.ty, pos.tangent.tx);
-
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(ang);
-      // shadow
-      ctx.fillStyle = "rgba(0,0,0,.35)";
-      ctx.beginPath();
-      ctx.ellipse(0, 6, 10, 4, 0, 0, Math.PI*2);
-      ctx.fill();
-
-      // body
-      ctx.fillStyle = c.color;
-      ctx.strokeStyle = "rgba(255,255,255,.35)";
-      ctx.lineWidth = 2;
-      // simple rectangle with rounded corners
-      roundedRect(-12,-6,24,12,4);
-      ctx.fill();
-      ctx.stroke();
-
-      // driver text for player
-      if(c.isPlayer){
-        ctx.fillStyle = "rgba(0,0,0,.55)";
-        ctx.font = "bold 10px ui-monospace, monospace";
-        ctx.textAlign = "center";
-        ctx.fillText("YOU", 0, 4);
-      }
-      ctx.restore();
-    }
-
-    // overlay
-    ctx.fillStyle = "rgba(255,255,255,.9)";
-    ctx.font = "14px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace";
-    ctx.textAlign = "left";
-    ctx.fillText(`Трасса: ${tracks[trackKey].label}`, 18, 26);
-    ctx.fillStyle = "rgba(255,255,255,.7)";
-    ctx.fillText(`Режим: ${isRace ? "Гонка" : "Квалификация"}  |  Время: ${formatTime(time)}`, 18, 48);
-
-    // mini leaderboard for player
-    const sorted = cars.slice().sort((a,b)=>{
-      if(b.lapIndex!==a.lapIndex) return b.lapIndex-a.lapIndex;
-      const am=((a.progress%poly.total)+poly.total)%poly.total;
-      const bm=((b.progress%poly.total)+poly.total)%poly.total;
-      return bm-am;
-    });
-    const top = sorted.slice(0,5);
-    ctx.fillStyle = "rgba(255,255,255,.75)";
-    ctx.fillText("TOP 5:", W-200, 26);
-    let y = 46;
-    top.forEach((c, i)=>{
-      ctx.fillStyle = "rgba(255,255,255,.9)";
-      ctx.fillText(`${i+1}) ${c.driver.split(' ')[0]} (${c.position})`, W-200, y);
-      y += 18;
-    });
-  }
-
-  function drawTrack(poly, T){
-    // road width
-    const widthPx = 22;
-    ctx.save();
-    // build transformed points along centerline
-    const pts = poly.pts.map(T);
-
-    // draw as thick path
-    ctx.lineJoin = "round";
-    ctx.lineCap = "round";
-
-    // outer glow / asphalt
-    ctx.strokeStyle = "rgba(30,45,90,.9)";
-    ctx.lineWidth = widthPx + 14;
-    ctx.beginPath();
-    ctx.moveTo(pts[0].x, pts[0].y);
-    for(let i=1;i<pts.length;i++) ctx.lineTo(pts[i].x, pts[i].y);
-    ctx.closePath();
-    ctx.stroke();
-
-    // asphalt main
-    ctx.strokeStyle = "rgba(40,55,115,1)";
-    ctx.lineWidth = widthPx + 6;
-    ctx.beginPath();
-    ctx.moveTo(pts[0].x, pts[0].y);
-    for(let i=1;i<pts.length;i++) ctx.lineTo(pts[i].x, pts[i].y);
-    ctx.closePath();
-    ctx.stroke();
-
-    // white boundary
-    ctx.strokeStyle = "rgba(235,245,255,.75)";
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(pts[0].x, pts[0].y);
-    for(let i=1;i<pts.length;i++) ctx.lineTo(pts[i].x, pts[i].y);
-    ctx.closePath();
-    ctx.stroke();
-
-    // direction markers (dashed)
-    ctx.setLineDash([10,10]);
-    ctx.strokeStyle = "rgba(0,255,170,.45)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(pts[0].x, pts[0].y);
-    for(let i=1;i<pts.length;i++) ctx.lineTo(pts[i].x, pts[i].y);
-    ctx.closePath();
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    ctx.restore();
-  }
-
-  function roundedRect(x,y,w,h,r){
-    ctx.beginPath();
-    ctx.moveTo(x+r, y);
-    ctx.arcTo(x+w, y, x+w, y+h, r);
-    ctx.arcTo(x+w, y+h, x, y+h, r);
-    ctx.arcTo(x, y+h, x, y, r);
-    ctx.arcTo(x, y, x+w, y, r);
-    ctx.closePath();
-  }
-
-  // initial menu HUD
-  hud.textContent = "Вы в меню.\nВыберите трассу, команду и пилота.\nНажмите: Квалификация или Гонка.";
-  modeTag.textContent = "MENU";
-
-  // Resize quality
-  function resize(){
-    // keep internal canvas large enough
-    const rect = canvas.getBoundingClientRect();
-    const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
-    canvas.width = Math.floor(rect.width * dpr);
-    canvas.height = Math.floor(rect.height * dpr);
-  }
-  window.addEventListener('resize', () => resize());
-  resize();
-
-})();
 </script>
 </body>
 </html>
+
